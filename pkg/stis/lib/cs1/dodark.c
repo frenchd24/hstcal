@@ -133,6 +133,7 @@ int sci_extver     i: IMSET number in input (science) file
 
 	/* Get the dark image data. */
 	getSingleGroup (sts->dark.name, extver, &y);
+	printf ("doDark: dark file = %s\n", sts->dark.name);
 	if (hstio_err())
 	    return (OPEN_FAILED);
 
@@ -473,10 +474,22 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 
 
 
+
 /* Debug helper: write the SCI and DQ arrays of g to raw binary files
    named dark_<tag>_imset<N>_sci.bin and dark_<tag>_imset<N>_dq.bin.
    SCI is float32, DQ is int16, both row-major with row length tot_nx.
 */
+static uint64_t hashBytes (const void *p, size_t nbytes) {
+	const unsigned char *b = (const unsigned char *) p;
+	uint64_t h = 1469598103934665603ULL;	/* FNV-1a */
+	size_t k;
+	for (k = 0;  k < nbytes;  k++) {
+	    h ^= b[k];
+	    h *= 1099511628211ULL;
+	}
+	return h;
+}
+
 static void dumpDark (SingleGroup *g, const char *tag, int extver) {
 
 	char fname[128];
@@ -500,8 +513,10 @@ static void dumpDark (SingleGroup *g, const char *tag, int extver) {
 	    printf ("dumpDark: can't open %s\n", fname);
 	}
 
-	printf ("dumpDark: %s imset %d  nx=%d ny=%d tot_nx=%d\n",
-		tag, extver, g->sci.data.nx, g->sci.data.ny,
-		g->sci.data.tot_nx);
+	printf ("dumpDark: %s imset %d  nx=%d ny=%d tot_nx=%d  "
+		"scihash=%016llx dqhash=%016llx\n",
+		tag, extver, g->sci.data.nx, g->sci.data.ny, g->sci.data.tot_nx,
+		(unsigned long long) hashBytes (g->sci.data.data, nsci * sizeof (float)),
+		(unsigned long long) hashBytes (g->dq.data.data, ndq * sizeof (short)));
 	fflush (stdout);
 }
