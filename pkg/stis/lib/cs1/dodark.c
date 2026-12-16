@@ -380,7 +380,7 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 		if (DQPix(y->dq.data, i, j) == 0) {
 			if (i == 100 && j == 100){
 				printf("Pixel (100,100) value = %.17g\n", Pix(y->sci.data, i, j));
-				printf("(j)*(a).tot_nx + (i) = %.17g\n", (j)*(y->sci.data.nx) + (i));
+				printf("(j)*(a).tot_nx + (i) = %.17d\n", (j)*(y->sci.data.nx) + (i));
 			}
 		    sum += Pix(y->sci.data, i, j);
 		    numgood++;
