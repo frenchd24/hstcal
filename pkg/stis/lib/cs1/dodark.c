@@ -140,6 +140,14 @@ int sci_extver     i: IMSET number in input (science) file
                                &same_size, &high_res, &rx, &ry, &x0, &y0)))
 	    return (status);
 
+	/* Write out the dark image before doppler convolution. */
+	{
+		FILE *fp = fopen ("dark_before.bin", "wb");
+		fwrite (y.sci.data.data, sizeof (float),
+				(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
+		fclose (fp);
+	}
+
 	/* Do we need to do Doppler convolution? */
 	if (sts->doppcorr == PERFORM) {
 
@@ -167,6 +175,14 @@ int sci_extver     i: IMSET number in input (science) file
 		return (status);
 
 	    free (ds);
+	}
+
+	/* Write out the dark image after doppler convolution. */
+	{
+		FILE *fp = fopen ("dark_after.bin", "wb");
+		fwrite (y.sci.data.data, sizeof (float),
+				(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
+		fclose (fp);
 	}
 
 	/* Multiply the dark image by the exposure time and divide by the
@@ -389,11 +405,11 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 	}
 
 	printf("numgood = %d\n", numgood);
-	printf("sum = %f\n", sum);
+	printf("sum = %.17g\n", sum);
 	printf("\n");
-	printf("sum before override = %.17g\n", sum);
-	printf("fixing sum to 1188.886902\n");
-	sum = 1188.886902;
+	// printf("sum before override = %.17g\n", sum);
+	// printf("fixing sum to 1188.886902\n");
+	// sum = 1188.886902;
 
 	if (numgood > 0)
 	    mean_value = sum / (double)numgood;
