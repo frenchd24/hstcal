@@ -141,12 +141,7 @@ int sci_extver     i: IMSET number in input (science) file
 	    return (status);
 
 	/* Write out the dark image before doppler convolution. */
-	// {
-	// 	FILE *fp = fopen ("dark_before.bin", "wb");
-	// 	fwrite (y.sci.data.data, sizeof (float),
-	// 			(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
-	// 	fclose (fp);
-	// }
+	dumpDark (&y, "before", sci_extver);
 
 	/* Do we need to do Doppler convolution? */
 	if (sts->doppcorr == PERFORM) {
@@ -178,12 +173,7 @@ int sci_extver     i: IMSET number in input (science) file
 	}
 
 	/* Write out the dark image after doppler convolution. */
-	// {
-	// 	FILE *fp = fopen ("dark_after.bin", "wb");
-	// 	fwrite (y.sci.data.data, sizeof (float),
-	// 			(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
-	// 	fclose (fp);
-	// }
+	dumpDark (&y, "after", sci_extver);
 
 	/* Multiply the dark image by the exposure time and divide by the
 	   atodgain (or just by exposure time for the MAMAs), and
@@ -406,7 +396,7 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 
 	for (j = 0;  j < y->sci.data.ny;  j++) {
 		for (i = 0;  i < y->sci.data.nx;  i++) {
-			printf("px %4d dq=%d val=%a\n", i, DQPix(y->dq.data, i, j), Pix(y->sci.data, i, j));
+			// printf("px %4d dq=%d val=%a\n", i, DQPix(y->dq.data, i, j), Pix(y->sci.data, i, j));
 			if (DQPix(y->dq.data, i, j) == 0) {
 				sum += Pix(y->sci.data, i, j);
 				numgood++;
@@ -434,4 +424,37 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 	                              (double)(y->sci.data.ny) / 1024.;
 
 	return 0;
+}
+
+/* Debug helper: write the SCI and DQ arrays of g to raw binary files
+   named dark_<tag>_imset<N>_sci.bin and dark_<tag>_imset<N>_dq.bin.
+   SCI is float32, DQ is int16, both row-major with row length tot_nx.
+*/
+static void dumpDark (SingleGroup *g, const char *tag, int extver) {
+
+	char fname[128];
+	FILE *fp;
+	size_t nsci = (size_t) g->sci.data.tot_nx * g->sci.data.ny;
+	size_t ndq  = (size_t) g->dq.data.tot_nx  * g->dq.data.ny;
+
+	snprintf (fname, sizeof fname, "dark_%s_imset%d_sci.bin", tag, extver);
+	if ((fp = fopen (fname, "wb")) != NULL) {
+	    fwrite (g->sci.data.data, sizeof (float), nsci, fp);
+	    fclose (fp);
+	} else {
+	    printf ("dumpDark: can't open %s\n", fname);
+	}
+
+	snprintf (fname, sizeof fname, "dark_%s_imset%d_dq.bin", tag, extver);
+	if ((fp = fopen (fname, "wb")) != NULL) {
+	    fwrite (g->dq.data.data, sizeof (short), ndq, fp);
+	    fclose (fp);
+	} else {
+	    printf ("dumpDark: can't open %s\n", fname);
+	}
+
+	printf ("dumpDark: %s imset %d  nx=%d ny=%d tot_nx=%d\n",
+		tag, extver, g->sci.data.nx, g->sci.data.ny,
+		g->sci.data.tot_nx);
+	fflush (stdout);
 }
