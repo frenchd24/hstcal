@@ -406,12 +406,13 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 
 	for (j = 0;  j < y->sci.data.ny;  j++) {
 		for (i = 0;  i < y->sci.data.nx;  i++) {
+			printf("px %4d dq=%d val=%a\n", i, DQPix(y->dq.data, i, j), Pix(y->sci.data, i, j));
 			if (DQPix(y->dq.data, i, j) == 0) {
 				sum += Pix(y->sci.data, i, j);
 				numgood++;
 			}
 		}
-		printf("row %4d  numgood=%d  sum=%a\n", j, numgood, sum);
+		// printf("row %4d  numgood=%d  sum=%a\n", j, numgood, sum);
 	}
 	fflush(stdout);
 

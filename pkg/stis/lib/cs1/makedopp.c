@@ -121,8 +121,11 @@ int *d0            o: index in ds corresponding to zero Doppler shift;
 	}
 
 	/* Normalize ds so the sum of the values is one. */
-	for (i = 0;  i < *nds;  i++)
-	    ds[i] /= sum;
+	printf("expstart=%a exptime=%a nds=%d\n", expstart, exptime, *nds);
+	for (i = 0;  i < *nds;  i++) {
+		printf("ds[%d]=%a\n", i, ds[i]);
+		ds[i] /= sum;
+	}
 
 	return (0);
 }
