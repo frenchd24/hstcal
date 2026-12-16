@@ -20,7 +20,7 @@ static double CCDFactor (double, double, double);
 static int MedSciVal (SingleGroup *, float *);
 static int meanNUVDark(SingleGroup *, double *);
 static void OverrideFactor (StisInfo1 *, int, double *, int *);
-
+static void dumpDark (SingleGroup *, const char *, int);
 
 /* This routine subtracts the dark image from x (in-place).
    For CCD data, the dark image is multiplied by the exposure time and
