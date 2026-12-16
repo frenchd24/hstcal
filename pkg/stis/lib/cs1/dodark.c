@@ -141,12 +141,12 @@ int sci_extver     i: IMSET number in input (science) file
 	    return (status);
 
 	/* Write out the dark image before doppler convolution. */
-	{
-		FILE *fp = fopen ("dark_before.bin", "wb");
-		fwrite (y.sci.data.data, sizeof (float),
-				(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
-		fclose (fp);
-	}
+	// {
+	// 	FILE *fp = fopen ("dark_before.bin", "wb");
+	// 	fwrite (y.sci.data.data, sizeof (float),
+	// 			(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
+	// 	fclose (fp);
+	// }
 
 	/* Do we need to do Doppler convolution? */
 	if (sts->doppcorr == PERFORM) {
@@ -178,12 +178,12 @@ int sci_extver     i: IMSET number in input (science) file
 	}
 
 	/* Write out the dark image after doppler convolution. */
-	{
-		FILE *fp = fopen ("dark_after.bin", "wb");
-		fwrite (y.sci.data.data, sizeof (float),
-				(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
-		fclose (fp);
-	}
+	// {
+	// 	FILE *fp = fopen ("dark_after.bin", "wb");
+	// 	fwrite (y.sci.data.data, sizeof (float),
+	// 			(size_t) y.sci.data.tot_nx * y.sci.data.ny, fp);
+	// 	fclose (fp);
+	// }
 
 	/* Multiply the dark image by the exposure time and divide by the
 	   atodgain (or just by exposure time for the MAMAs), and
@@ -391,22 +391,33 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 
 	numgood = 0;
 	sum = 0.;
-	for (j = 0;  j < y->sci.data.ny;  j++) {
-	    for (i = 0;  i < y->sci.data.nx;  i++) {
-		if (DQPix(y->dq.data, i, j) == 0) {
-			if (i == 100 && j == 100){
-				printf("Pixel (100,100) value = %.17g\n", Pix(y->sci.data, i, j));
-				printf("(j)*(a).tot_nx + (i) = %.17d\n", (j)*(y->sci.data.nx) + (i));
-			}
-		    sum += Pix(y->sci.data, i, j);
-		    numgood++;
-		}
-	    }
-	}
+	// for (j = 0;  j < y->sci.data.ny;  j++) {
+	//     for (i = 0;  i < y->sci.data.nx;  i++) {
+	// 	if (DQPix(y->dq.data, i, j) == 0) {
+	// 		if (i == 100 && j == 100){
+	// 			printf("Pixel (100,100) value = %.17g\n", Pix(y->sci.data, i, j));
+	// 			printf("(j)*(a).tot_nx + (i) = %.17d\n", (j)*(y->sci.data.nx) + (i));
+	// 		}
+	// 	    sum += Pix(y->sci.data, i, j);
+	// 	    numgood++;
+	// 	}
+	//     }
+	// }
 
-	printf("numgood = %d\n", numgood);
-	printf("sum = %.17g\n", sum);
-	printf("\n");
+	for (j = 0;  j < y->sci.data.ny;  j++) {
+		for (i = 0;  i < y->sci.data.nx;  i++) {
+			if (DQPix(y->dq.data, i, j) == 0) {
+				sum += Pix(y->sci.data, i, j);
+				numgood++;
+			}
+		}
+		printf("row %4d  numgood=%d  sum=%a\n", j, numgood, sum);
+	}
+	fflush(stdout);
+
+	// printf("numgood = %d\n", numgood);
+	// printf("sum = %.17g\n", sum);
+	// printf("\n");
 	// printf("sum before override = %.17g\n", sum);
 	// printf("fixing sum to 1188.886902\n");
 	// sum = 1188.886902;
