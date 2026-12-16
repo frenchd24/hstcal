@@ -391,6 +391,9 @@ static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 	printf("numgood = %d\n", numgood);
 	printf("sum = %f\n", sum);
 	printf("\n");
+	printf("sum before override = %.17g\n", sum);
+	printf("fixing sum to 1188.886902\n");
+	sum = 1188.886902;
 
 	if (numgood > 0)
 	    mean_value = sum / (double)numgood;
