@@ -7,6 +7,9 @@
 # include <stdlib.h>		/* calloc */
 # include <math.h>		/* fabs */
 
+# include <stdint.h>
+# include <string.h>	/* memcpy */
+
 # include "c_iraf.h"
 # include "hstio.h"
 # include "stis.h"
@@ -14,6 +17,7 @@
 # include "hstcalerr.h"
 # include "stistemperature.h"	/* defines DARKRATE */
 # include "stisdef.h"
+
 
 static int getDarkParam (Hdr *, double *, double *);
 static double CCDFactor (double, double, double);
@@ -372,59 +376,102 @@ static int MedSciVal (SingleGroup *y, float *meandark) {
    This function is only used for NUV-MAMA data.
 */
 
+// static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
+
+//     /*int status;*/
+// 	int numgood;		/* number of good pixels */
+// 	int i, j;
+// 	double sum, mean_value;
+
+// 	numgood = 0;
+// 	sum = 0.;
+// 	// for (j = 0;  j < y->sci.data.ny;  j++) {
+// 	//     for (i = 0;  i < y->sci.data.nx;  i++) {
+// 	// 	if (DQPix(y->dq.data, i, j) == 0) {
+// 	// 		if (i == 100 && j == 100){
+// 	// 			printf("Pixel (100,100) value = %.17g\n", Pix(y->sci.data, i, j));
+// 	// 			printf("(j)*(a).tot_nx + (i) = %.17d\n", (j)*(y->sci.data.nx) + (i));
+// 	// 		}
+// 	// 	    sum += Pix(y->sci.data, i, j);
+// 	// 	    numgood++;
+// 	// 	}
+// 	//     }
+// 	// }
+
+// 	for (j = 0;  j < y->sci.data.ny;  j++) {
+// 		for (i = 0;  i < y->sci.data.nx;  i++) {
+// 			// printf("px %4d dq=%d val=%a\n", i, DQPix(y->dq.data, i, j), Pix(y->sci.data, i, j));
+// 			if (DQPix(y->dq.data, i, j) == 0) {
+// 				sum += Pix(y->sci.data, i, j);
+// 				numgood++;
+// 			}
+// 		}
+// 		// printf("row %4d  numgood=%d  sum=%a\n", j, numgood, sum);
+// 	}
+// 	fflush(stdout);
+
+// 	// printf("numgood = %d\n", numgood);
+// 	// printf("sum = %.17g\n", sum);
+// 	// printf("\n");
+// 	// printf("sum before override = %.17g\n", sum);
+// 	// printf("fixing sum to 1188.886902\n");
+// 	// sum = 1188.886902;
+
+// 	if (numgood > 0)
+// 	    mean_value = sum / (double)numgood;
+// 	else
+// 	    mean_value = 0.;
+
+// 	printf("mean_value = %.17g\n", mean_value);
+
+// 	*mean_nuv_dark = mean_value * (double)(y->sci.data.nx) / 1024. *
+// 	                              (double)(y->sci.data.ny) / 1024.;
+
+// 	return 0;
+// }
+
+
 static int meanNUVDark(SingleGroup *y, double *mean_nuv_dark) {
 
-    /*int status;*/
 	int numgood;		/* number of good pixels */
 	int i, j;
 	double sum, mean_value;
+	uint64_t hash = 1469598103934665603ULL;	/* FNV-1a offset basis */
+	uint32_t bits;
+	float v;
 
 	numgood = 0;
 	sum = 0.;
-	// for (j = 0;  j < y->sci.data.ny;  j++) {
-	//     for (i = 0;  i < y->sci.data.nx;  i++) {
-	// 	if (DQPix(y->dq.data, i, j) == 0) {
-	// 		if (i == 100 && j == 100){
-	// 			printf("Pixel (100,100) value = %.17g\n", Pix(y->sci.data, i, j));
-	// 			printf("(j)*(a).tot_nx + (i) = %.17d\n", (j)*(y->sci.data.nx) + (i));
-	// 		}
-	// 	    sum += Pix(y->sci.data, i, j);
-	// 	    numgood++;
-	// 	}
-	//     }
-	// }
-
 	for (j = 0;  j < y->sci.data.ny;  j++) {
-		for (i = 0;  i < y->sci.data.nx;  i++) {
-			// printf("px %4d dq=%d val=%a\n", i, DQPix(y->dq.data, i, j), Pix(y->sci.data, i, j));
-			if (DQPix(y->dq.data, i, j) == 0) {
-				sum += Pix(y->sci.data, i, j);
-				numgood++;
-			}
+	    for (i = 0;  i < y->sci.data.nx;  i++) {
+		if (DQPix(y->dq.data, i, j) == 0) {
+		    v = Pix(y->sci.data, i, j);
+		    memcpy (&bits, &v, sizeof bits);
+		    hash ^= bits;
+		    hash *= 1099511628211ULL;		/* FNV-1a prime */
+		    sum += v;
+		    numgood++;
 		}
-		// printf("row %4d  numgood=%d  sum=%a\n", j, numgood, sum);
+	    }
 	}
-	fflush(stdout);
-
-	// printf("numgood = %d\n", numgood);
-	// printf("sum = %.17g\n", sum);
-	// printf("\n");
-	// printf("sum before override = %.17g\n", sum);
-	// printf("fixing sum to 1188.886902\n");
-	// sum = 1188.886902;
 
 	if (numgood > 0)
 	    mean_value = sum / (double)numgood;
 	else
 	    mean_value = 0.;
 
-	printf("mean_value = %.17g\n", mean_value);
-
 	*mean_nuv_dark = mean_value * (double)(y->sci.data.nx) / 1024. *
 	                              (double)(y->sci.data.ny) / 1024.;
 
+	printf ("meanNUVDark: numgood=%d hash=%016llx sum=%a mean=%a out=%a\n",
+		numgood, (unsigned long long) hash, sum, mean_value,
+		*mean_nuv_dark);
+	fflush (stdout);
+
 	return 0;
 }
+
+
 
 /* Debug helper: write the SCI and DQ arrays of g to raw binary files
    named dark_<tag>_imset<N>_sci.bin and dark_<tag>_imset<N>_dq.bin.
